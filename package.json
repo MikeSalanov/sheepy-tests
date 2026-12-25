@@ -1,0 +1,22 @@
+{
+  "name": "sheepy-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:unit": "playwright test --project=unit",
+    "test:contract": "playwright test --project=contract",
+    "test:api": "playwright test --project=api",
+    "test:live": "playwright test --project=live",
+    "mock": "node src/mocks/sheepy-mock/server.ts",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "decimal.js": "^10.6.0",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  }
+}

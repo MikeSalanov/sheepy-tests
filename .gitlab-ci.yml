@@ -1,0 +1,45 @@
+stages: [check, test]
+
+default:
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
+  before_script:
+    - corepack enable
+    - pnpm install --frozen-lockfile
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store]
+
+variables:
+  CI: 'true'
+  PNPM_STORE_DIR: .pnpm-store
+
+typecheck:
+  stage: check
+  script: pnpm typecheck
+
+unit-contract-api:
+  stage: test
+  script: pnpm exec playwright test --project=unit --project=contract --project=api
+  artifacts:
+    when: always
+    paths: [playwright-report/, test-results/junit.xml]
+    reports:
+      junit: test-results/junit.xml
+    expire_in: 7 days
+
+live-unauthenticated:
+  stage: test
+  script: pnpm exec playwright test --project=live
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  allow_failure: true
+
+sandbox-read-only:
+  stage: test
+  variables:
+    SHEEPY_TARGET: sandbox
+  script: pnpm exec playwright test --project=api --grep @sandbox-safe
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SHEEPY_API_KEY && $SHEEPY_SECRET_KEY
+  allow_failure: true

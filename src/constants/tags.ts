@@ -1,0 +1,16 @@
+export const Tags = {
+  API: '@api',
+  E2E: '@e2e',
+  UNIT: '@unit',
+  CONTRACT: '@contract',
+  LIVE: '@live',
+  MONEY: '@money',
+  WEBHOOK: '@webhook',
+  ASYNC: '@async',
+  IDEMPOTENCY: '@idempotency',
+  SECURITY: '@security',
+  MOCK_ONLY: '@mock-only',
+  SANDBOX_SAFE: '@sandbox-safe',
+  KNOWN_SPEC_GAP: '@known-spec-gap',
+  KNOWN_BUG: '@known-bug',
+} as const;
