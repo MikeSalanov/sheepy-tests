@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/api.fixtures.ts';
+import { knownGap } from '../../../src/helpers/report.ts';
 import { AuthMessages, DataMessageErrorSchema, MessageErrorSchema, ValidationErrorSchema } from '../../../src/api/core/error.schemas.ts';
 import { Operations } from '../../../src/api/sheepy/sheepy.service.ts';
 import { Tags } from '../../../src/constants/tags.ts';
@@ -69,14 +70,14 @@ test.describe('Authentication', { tag: [Tags.API, Tags.SECURITY, Tags.MOCK_ONLY]
   });
 
   for (const ttl of [4, 121]) {
-    test(`requestTtl=${ttl} is outside the documented 5–120 range`, async ({ sheepy }) => {
+    test(`requestTtl=${ttl} is outside 5-120`, async ({ sheepy }) => {
       const error = await sheepy.assertError(Operations.gates(), 422, ValidationErrorSchema, { requestTtl: ttl });
       expect(error.errors).toHaveProperty('requestTtl');
     });
   }
 
   test('a replayed request is accepted while its timestamp is fresh', async ({ sheepy, account }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'the docs describe only a timestamp window, no nonce: a captured request can be replayed inside it' });
+    knownGap('no nonce, replay works inside ttl');
     const captured = signRequest(account, { method: 'GET', url: `${env.baseUrl}/api/v1/balance`, body: '' }, unixSeconds());
     for (let i = 0; i < 2; i += 1) {
       expect((await sheepy.raw(Operations.balance(), { credentials: null, headers: captured })).status()).toBe(200);
@@ -108,7 +109,7 @@ test.describe('Permissions', { tag: [Tags.API, Tags.SECURITY, Tags.MOCK_ONLY] },
     });
 
     test('withdrawals answer 403 in a different envelope', async ({ sheepy }) => {
-      test.info().annotations.push({ type: 'known-gap', description: 'spec: withdrawals 403 is {message}, every other 403 is {data:{message}}' });
+      knownGap('withdrawals 403 has other envelope');
       await sheepy.assertError(Operations.withdrawals(), 403, MessageErrorSchema);
     });
 
@@ -121,7 +122,7 @@ test.describe('Permissions', { tag: [Tags.API, Tags.SECURITY, Tags.MOCK_ONLY] },
   test.describe('IP allowlist', () => {
     test.use({ accountSeed: { allowedIps: ['203.0.113.10'], balances: { tethertrc20: '100' } } });
 
-    test('money-moving calls from an IP outside the allowlist are rejected', async ({ sheepy }) => {
+    test('money calls from IP outside allowlist are rejected', async ({ sheepy }) => {
       const payout = Operations.createPayout({ gate: 'tethertrc20', amount: '10', address: Addresses.tethertrc20(), memo: null });
       const convert = Operations.convert({ gate_from: 'tethertrc20', gate_to: 'bitcoin', amount: '10' });
       for (const operation of [payout, convert]) {

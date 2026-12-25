@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/api.fixtures.ts';
+import { knownGap } from '../../../src/helpers/report.ts';
 import { MessageErrorSchema, ValidationErrorSchema } from '../../../src/api/core/error.schemas.ts';
 import { Operations } from '../../../src/api/sheepy/sheepy.service.ts';
 import { Tags } from '../../../src/constants/tags.ts';
@@ -31,7 +32,7 @@ test.describe('Mass payouts', { tag: [Tags.API, Tags.MONEY] }, () => {
   });
 
   test('row errors carry no reason text', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'spec: errors[].error is a boolean, so the merchant learns which cell is wrong but not why' });
+    knownGap('errors[].error is boolean');
     const mass = await sheepy.postMassPayoutsAssertSchema200({ data: [row('1')] });
     expect(mass.errors[0]).toMatchObject({ column: 'amount', error: true });
     expect(Object.keys(mass.errors[0]!)).not.toContain('message');
@@ -52,7 +53,7 @@ test.describe('Mass payouts', { tag: [Tags.API, Tags.MONEY] }, () => {
   });
 
   test('the same batch sent twice pays twice', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'no idempotency key on POST /mass-payouts' });
+    knownGap('no idempotency key on POST /mass-payouts');
     const body = { data: [row('10')] };
     await sheepy.postMassPayoutsAssertSchema200(body);
     await sheepy.postMassPayoutsAssertSchema200(body);

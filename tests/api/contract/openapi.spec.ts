@@ -9,7 +9,7 @@ const VALID_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'array', 
 
 const responsesOf = (operation: JsonObject) => operation.responses as Record<string, JsonObject>;
 
-test.describe('Sheepy OpenAPI 1.24.1 — structure', { tag: [Tags.CONTRACT] }, () => {
+test.describe('OpenAPI structure', { tag: [Tags.CONTRACT] }, () => {
   test('snapshot is the reviewed version', async () => {
     expect((spec.info as JsonObject).version).toBe('1.24.1');
     expect(operations).toHaveLength(29);
@@ -18,7 +18,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — structure', { tag: [Tags.CONTRACT] }, (
   test('every $ref resolves', async () => {
     const broken: string[] = [];
     walk(spec, (node, pointer) => {
-      if (typeof node.$ref === 'string' && resolveRef(spec, node.$ref) === undefined) broken.push(`${pointer} → ${node.$ref}`);
+      if (typeof node.$ref === 'string' && resolveRef(spec, node.$ref) === undefined) broken.push(`${pointer} -> ${node.$ref}`);
     });
     expect(broken).toEqual([]);
   });
@@ -31,9 +31,9 @@ test.describe('Sheepy OpenAPI 1.24.1 — structure', { tag: [Tags.CONTRACT] }, (
   });
 });
 
-test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tags.KNOWN_SPEC_GAP] }, () => {
+test.describe('OpenAPI known issues', { tag: [Tags.CONTRACT, Tags.KNOWN_SPEC_GAP] }, () => {
   test('response media type objects are objects', async () => {
-    test.fail(true, 'six 404 responses declare "application/json": [] — invalid OpenAPI, breaks code generators');
+    test.fail(true, '404 content is []');
     const offenders = operations.flatMap(({ method, path, operation }) =>
       Object.entries(responsesOf(operation)).flatMap(([code, response]) =>
         Object.entries((response.content ?? {}) as JsonObject)
@@ -46,7 +46,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('schema types are valid OpenAPI types', async () => {
-    test.fail(true, 'amounts are declared as "type": "double", which is not an OpenAPI type (should be number + format: double)');
+    test.fail(true, 'type double is not valid OpenAPI');
     const offenders: string[] = [];
     walk(spec, (node, pointer) => {
       if (isSchemaPointer(pointer) && typeof node.type === 'string' && !VALID_TYPES.has(node.type)) offenders.push(`${pointer}: ${node.type}`);
@@ -56,7 +56,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('enum values are scalars', async () => {
-    test.fail(true, 'taxes_type and Transaction.type wrap the enum in an extra array, so no string value is valid');
+    test.fail(true, 'enum wrapped in extra array');
     const offenders: string[] = [];
     walk(spec, (node, pointer) => {
       if (Array.isArray(node.enum) && node.enum.some((value) => typeof value === 'object' && value !== null)) offenders.push(pointer);
@@ -66,7 +66,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('examples conform to their declared types', async () => {
-    test.fail(true, 'Payout.gate is integer but the example is "bitcoin"; nullable flags are missing where examples are null');
+    test.fail(true, 'examples do not match types');
     const offenders: string[] = [];
     walk(spec, (node, pointer) => {
       if (!isSchemaPointer(pointer) || !('example' in node) || typeof node.type !== 'string') return;
@@ -84,7 +84,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('gate is the same type everywhere', async () => {
-    test.fail(true, 'Payout.gate is integer, every other gate field is a string name');
+    test.fail(true, 'Payout.gate is integer');
     const types = new Set<string>();
     walk(spec, (node, pointer) => {
       const gate = isObject(node.properties) ? node.properties.gate : undefined;
@@ -94,7 +94,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('error envelope is consistent across operations', async () => {
-    test.fail(true, '403 is {data:{message}} everywhere except withdrawals ({message}); 422 is {message, errors}; live 401/404/406 are {message}');
+    test.fail(true, 'different error envelopes');
     const shapes = new Map<string, string[]>();
     for (const { method, path, operation } of operations) {
       for (const [code, response] of Object.entries(responsesOf(operation))) {
@@ -110,7 +110,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('authentication and rate-limit responses are documented', async () => {
-    test.fail(true, 'the intro describes 401 (bad token/signature/timestamp) and 429 with Retry-After, but no operation declares them');
+    test.fail(true, '401 and 429 missing in operations');
     const missing = operations
       .filter(({ operation }) => !('401' in responsesOf(operation)) || !('429' in responsesOf(operation)))
       .map(({ method, path }) => `${method} ${path}`);
@@ -119,12 +119,12 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('operations have operationId for client generation', async () => {
-    test.fail(true, 'no operation declares operationId');
+    test.fail(true, 'no operationId');
     expect(operations.filter(({ operation }) => !operation.operationId)).toHaveLength(0);
   });
 
   test('every list with limit can be paged', async () => {
-    test.fail(true, 'invoices, payouts, mass-payouts and withdrawals accept limit (max 500) but no offset or cursor');
+    test.fail(true, 'no offset in some lists');
     const unpaged = operations
       .filter(({ method, operation }) => method === 'GET' && Array.isArray(operation.parameters))
       .filter(({ operation }) => {
@@ -137,7 +137,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('date filters use one format', async () => {
-    test.fail(true, 'payouts and withdrawals filter by date, every other list by date-time');
+    test.fail(true, 'date and date-time filters mixed');
     const formats = new Map<string, string[]>();
     for (const { path, operation } of operations) {
       for (const parameter of (operation.parameters ?? []) as JsonObject[]) {
@@ -152,7 +152,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('GET operations are safe', async () => {
-    test.fail(true, '"Set invoice address" is a GET that assigns a deposit address — prefetchers, retries and caches can trigger it');
+    test.fail(true, 'Set invoice address is GET');
     const unsafe = operations
       .filter(({ method, operation }) => method === 'GET' && /^(set|create|change|update)\b/i.test(String(operation.summary)))
       .map(({ path, operation }) => `${path}: ${operation.summary}`);
@@ -161,7 +161,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('money-moving POSTs accept an idempotency key', async () => {
-    test.fail(true, 'create payout, mass payout, convert and customer credit/debit have no idempotency key or unique client id: a retried request pays twice');
+    test.fail(true, 'no idempotency key on money endpoints');
     const moneyOps = ['/api/v1/payouts', '/api/v1/mass-payouts', '/api/v1/balance/convert', '/api/v1/customers/{customerId}/credit', '/api/v1/customers/{customerId}/debit'];
     const headerOrField = /idempot|client_.*id|request_id|external_id/i;
     const unprotected = moneyOps.filter((path) => {
@@ -173,7 +173,7 @@ test.describe('Sheepy OpenAPI 1.24.1 — known gaps', { tag: [Tags.CONTRACT, Tag
   });
 
   test('changelog links point to existing operations', async () => {
-    test.fail(true, 'changelog still links GET /balance/convert/amounts/{gateFrom}/{gateTo} and POST /balance/convert/{gateFrom}/{gateTo}; "Retrieve order" has no endpoint');
+    test.fail(true, 'changelog links removed endpoints');
     const description = String((spec.info as JsonObject).description);
     const linked = [...description.matchAll(/paths\/(~1api~1v1[^/)\s]*)\/(get|post)/g)].map(([, encoded, method]) => ({
       path: decodeURIComponent(encoded!).replace(/~1/g, '/').replace(/%7B/gi, '{').replace(/%7D/gi, '}'),

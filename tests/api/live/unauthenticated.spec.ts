@@ -16,7 +16,7 @@ test.describe('Live api.sheepy.com without a token', { tag: [Tags.LIVE, Tags.SEC
   });
 
   test('reports a missing timestamp before a missing token', async ({ request }) => {
-    knownGap('a request with no auth headers at all is told its timestamp is invalid, not that the token is missing');
+    knownGap('no token gives timestamp error');
     const response = await request.get(GATES, { headers: JSON_ACCEPT, failOnStatusCode: false });
     expect(response.status()).toBe(401);
     expect(MessageErrorSchema.parse(await response.json())).toEqual({ message: AuthMessages.timestamp });
@@ -40,8 +40,8 @@ test.describe('Live api.sheepy.com without a token', { tag: [Tags.LIVE, Tags.SEC
     expect(MessageErrorSchema.parse(await response.json())).toEqual({ message: AuthMessages.timestamp });
   });
 
-  test('401 uses the {message} envelope that the spec does not document', async ({ request }) => {
-    knownGap('the spec documents only {data:{message}} errors and declares no 401 at all');
+  test('401 body is {message}', async ({ request }) => {
+    knownGap('401 not in spec');
     const response = await request.get(GATES, { headers: JSON_ACCEPT, failOnStatusCode: false });
     const body = await response.json();
     expect(body).not.toHaveProperty('data');
@@ -66,7 +66,7 @@ test.describe('Live api.sheepy.com without a token', { tag: [Tags.LIVE, Tags.SEC
   });
 
   test('refuses plain HTTP as the docs promise', async () => {
-    test.fail(true, 'http:// is answered with 301 to https, not refused: a client misconfigured with http has already sent X-Token and X-Signature in clear text');
+    test.fail(true, 'http gets 301 instead of refusal');
     const context = await playwrightRequest.newContext({ maxRedirects: 0 });
     const response = await context.post('http://api.sheepy.com/api/v1/invoices', {
       headers: { ...JSON_ACCEPT, 'content-type': 'application/json' },

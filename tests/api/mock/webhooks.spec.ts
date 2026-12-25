@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/api.fixtures.ts';
+import { knownGap } from '../../../src/helpers/report.ts';
 import { Tags } from '../../../src/constants/tags.ts';
 import { verifyWebhookSignature } from '../../../src/helpers/signature.ts';
 import { Addresses } from '../../../src/helpers/factories.ts';
@@ -50,8 +51,8 @@ test.describe('Webhooks', { tag: [Tags.API, Tags.WEBHOOK, Tags.ASYNC, Tags.MOCK_
     expect((await sheepy.getInvoiceAssertSchema200(invoice.id)).status).toBe('expired');
   });
 
-  test('a consumer must deduplicate: a redelivered event carries no delivery id', async ({ sheepy, sheepyMock, account, webhooks }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'the docs say webhooks can be redelivered but define no event id or idempotency key to deduplicate by' });
+  test('redelivered event has no delivery id', async ({ sheepy, sheepyMock, account, webhooks }) => {
+    knownGap('no event id in webhook');
     webhooks.respondWith(500);
     const invoice = await createPayableInvoice(sheepy, { settings: { notification_url: webhooks.url } });
     await sheepyMock.expireInvoice(account, invoice.id);

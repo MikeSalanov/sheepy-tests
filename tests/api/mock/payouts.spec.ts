@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/api.fixtures.ts';
+import { knownGap } from '../../../src/helpers/report.ts';
 import { DataMessageErrorSchema, MessageErrorSchema, ValidationErrorSchema } from '../../../src/api/core/error.schemas.ts';
 import { Operations } from '../../../src/api/sheepy/sheepy.service.ts';
 import { Tags } from '../../../src/constants/tags.ts';
@@ -69,7 +70,7 @@ test.describe('Create payout', { tag: [Tags.API, Tags.MONEY] }, () => {
   });
 
   test('memo is required in the body even when the network has none', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'spec: memo is required and nullable on POST /payouts, so non-memo networks must still send "memo": null' });
+    knownGap('memo required even without memo network');
     const { memo: _memo, ...withoutMemo } = usdtPayout();
     const error = await sheepy.assertError(Operations.createPayout(withoutMemo), 422, ValidationErrorSchema);
     expect(Object.keys(error.errors)).toEqual(['memo']);
@@ -93,7 +94,7 @@ test.describe('Create payout', { tag: [Tags.API, Tags.MONEY] }, () => {
   }
 
   test('the same request sent twice creates two payouts', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'no idempotency key or unique client id on POST /payouts: a retry after a timeout pays the recipient twice' });
+    knownGap('no idempotency key on POST /payouts');
     const body = usdtPayout('10');
     const [first, second] = [await sheepy.postPayoutsAssertSchema200(body), await sheepy.postPayoutsAssertSchema200(body)];
     expect(first.id).not.toBe(second.id);
@@ -132,7 +133,7 @@ test.describe('Find payouts', { tag: [Tags.API] }, () => {
   });
 
   test('created_from takes a date, not a date-time', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'payouts and withdrawals filter by date, every other list by date-time' });
+    knownGap('payouts filter by date, not date-time');
     await sheepy.postPayoutsAssertSchema200(usdtPayout('10'));
     const today = new Date().toISOString().slice(0, 10);
     expect(await sheepy.getPayoutsAssertSchema200({ created_from: today })).toHaveLength(1);

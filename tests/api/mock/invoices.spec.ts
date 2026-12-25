@@ -10,7 +10,7 @@ const balanceOf = async (sheepy: { getBalanceAssertSchema200: () => Promise<Arra
   (await sheepy.getBalanceAssertSchema200()).find((item) => item.gate === gate)!.balance;
 
 test.describe('Create invoice', { tag: [Tags.API, Tags.MONEY] }, () => {
-  test('minimal invoice is new, expires in 15 minutes and has no payment currency yet', async ({ sheepy }) => {
+  test('invoice with minimal body', async ({ sheepy }) => {
     const invoice = await sheepy.postInvoicesAssertSchema200({ amount: '100.00' });
     expect(invoice.status).toBe('new');
     expect(invoice.url).toContain(invoice.id);
@@ -192,7 +192,7 @@ test.describe('Invoice currency and address', { tag: [Tags.API] }, () => {
 });
 
 test.describe('Invoice payment lifecycle', { tag: [Tags.API, Tags.MONEY, Tags.ASYNC, Tags.MOCK_ONLY] }, () => {
-  test('exact payment goes confirming → done and credits the final amount', async ({ sheepy, sheepyMock, account }) => {
+  test('exact payment is confirmed and credited', async ({ sheepy, sheepyMock, account }) => {
     const invoice = await createPayableInvoice(sheepy);
     await payInFull(sheepyMock, account, invoice, false);
     const confirming = await sheepy.getInvoiceAssertSchema200(invoice.id);

@@ -21,8 +21,8 @@ const WEBHOOK_VECTOR = {
 };
 
 test.describe('Request signing', { tag: [Tags.UNIT, Tags.SECURITY] }, () => {
-  test('matches the documented HMAC-SHA256 of timestamp + METHOD + URL + body', async () => {
-    report.description('Reference value computed independently with openssl from the documented concatenation order');
+  test('request signature matches openssl', async () => {
+    report.description('value from openssl');
     const { secret, timestamp, method, url, body, expected } = REQUEST_VECTOR;
     expect(sign(secret, { timestamp, method, url, body })).toBe(expected);
   });

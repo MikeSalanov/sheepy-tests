@@ -1,4 +1,5 @@
 import { test, expect } from '../../../src/fixtures/api.fixtures.ts';
+import { knownGap } from '../../../src/helpers/report.ts';
 import { DataMessageErrorSchema, MessageErrorSchema, ValidationErrorSchema } from '../../../src/api/core/error.schemas.ts';
 import { Operations } from '../../../src/api/sheepy/sheepy.service.ts';
 import { Tags } from '../../../src/constants/tags.ts';
@@ -71,7 +72,7 @@ test.describe('Customer balance credit and debit', { tag: [Tags.API, Tags.MONEY]
   });
 
   test('credit and debit answer an empty array instead of the new balance', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'spec: 200 response of credit/debit is [], so the caller cannot see the resulting balance or the transaction id' });
+    knownGap('credit/debit return []');
     const customer = await sheepy.postCustomersAssertSchema200({ email: email() });
     expect(await sheepy.postCustomerCreditAssertSchema200(customer.id, { gate: 'bitcoin', amount: '0.001' })).toEqual([]);
   });
@@ -91,7 +92,7 @@ test.describe('Customer balance credit and debit', { tag: [Tags.API, Tags.MONEY]
   });
 
   test('a retried credit is applied twice', async ({ sheepy }) => {
-    test.info().annotations.push({ type: 'known-gap', description: 'no idempotency key on credit/debit: a network retry of the same request doubles the credit' });
+    knownGap('no idempotency key on credit/debit');
     const customer = await sheepy.postCustomersAssertSchema200({ email: email() });
     for (let i = 0; i < 2; i += 1) await sheepy.postCustomerCreditAssertSchema200(customer.id, { gate: 'tethertrc20', amount: '10' });
     expect((await sheepy.getCustomerTransactionsAssertSchema200(customer.id)).length).toBe(2);
